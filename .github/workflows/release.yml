@@ -107,7 +107,7 @@ jobs:
         run: cp "build/libs/build-helper-${{ steps.versions.outputs.mod }}.jar" "${{ steps.versions.outputs.name }}.jar"
 
       - name: create github release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.versions.outputs.name }}
           target_commitish: ${{ steps.commit.outputs.sha }}
