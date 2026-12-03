@@ -1,0 +1,300 @@
+package buildhelper.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+public class ShuffleScreen extends Screen {
+    // Panel-Maße
+    private static final int PANEL_W = 266;
+    private static final int PANEL_H = 168;
+    private static final int CELL_W = 28;
+    private static final int SLOT = 18;
+
+    // Farben (immer mit Alpha FF!)
+    private static final int COL_PANEL = 0xFFC6C6C6;
+    private static final int COL_SLOT_BORDER = 0xFF373737;
+    private static final int COL_SLOT_INNER = 0xFF8B8B8B;
+    private static final int COL_HOVER = 0x80FFFFFF;
+    private static final int COL_TEXT = 0xFF404040;
+    private static final int COL_GREEN = 0xFF2E8B2E;
+
+    private final ItemStack[] slots = new ItemStack[ShuffleConfig.SLOTS];
+    private final int[] weights = new int[ShuffleConfig.SLOTS];
+    private final EditBox[] fields = new EditBox[ShuffleConfig.SLOTS];
+
+    // Drag & Drop
+    private ItemStack dragged = null; // Item am Mauszeiger (null = nichts)
+    private int dragSource = -1;      // Palette-Slot, aus dem gezogen wird (-1 = aus Inventar)
+    private double pressX, pressY;    // wo die Maus gedrückt wurde
+
+    private int left, top;
+
+    public ShuffleScreen() {
+        super(Component.translatable("screen.build-helper.title"));
+        ShuffleConfig cfg = ShuffleConfig.INSTANCE;
+        for (int i = 0; i < ShuffleConfig.SLOTS; i++) {
+            Item item = cfg.getItem(i);
+            slots[i] = item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+            weights[i] = cfg.weights[i];
+
+        }
+    }
+
+    @Override
+    protected void init() {
+        left = (width - PANEL_W) / 2;
+        top = (height - PANEL_H) / 2;
+
+        for (int i = 0; i < ShuffleConfig.SLOTS; i++) {
+            int index = i; // Kopie für die Lambdas
+
+            // Feld 24 x 14 px, mittig in der 28 px breiten Zelle, direkt unter dem Slot
+            EditBox field = new EditBox(font,
+                    paletteX(i) - 3, paletteY() + 20,
+                    24, 14,
+                    Component.empty()); // PRÜFEN: Konstruktor-Parameter mit Strg+P
+
+            field.setMaxLength(3);
+            field.setResponder(s -> {
+                String digits = s.replaceAll("\\D", "");
+                weights[index] = digits.isEmpty() ? 0 : Math.min(100, Integer.parseInt(digits));
+            });
+
+            field.setValue(weights[i] == 0 ? "" : String.valueOf(weights[i]));
+            field.setResponder(s -> weights[index] = s.isEmpty() ? 0 : Integer.parseInt(s));
+
+            fields[i] = field;
+            addRenderableWidget(field);
+            updateField(i);
+        }
+
+    }
+
+    // ---------- Positionen ----------
+
+    private int paletteX(int i) { return left + 7 + i * CELL_W + (CELL_W - SLOT) / 2; }
+    private int paletteY()      { return top + 18; }
+
+    private int invX(int index) { return left + (PANEL_W - 9 * SLOT) / 2 + (index % 9) * SLOT; }
+    private int invY(int index) {
+        if (index < 9) return top + 142;
+        return top + 80 + (index / 9 - 1) * SLOT;
+    }
+
+    private static boolean isOver(int x, int y, double mx, double my) {
+        return mx >= x && mx < x + SLOT && my >= y && my < y + SLOT;
+    }
+
+    /** Welcher Palette-Slot liegt unter der Maus? -1 = keiner */
+    private int paletteAt(double mx, double my) {
+        for (int i = 0; i < ShuffleConfig.SLOTS; i++) {
+            if (isOver(paletteX(i), paletteY(), mx, my)) return i;
+        }
+        return -1;
+    }
+
+    /** Welcher Inventar-Slot (0–35) liegt unter der Maus? -1 = keiner */
+    private int inventoryAt(double mx, double my) {
+        for (int i = 0; i < 36; i++) {
+            if (isOver(invX(i), invY(i), mx, my)) return i;
+        }
+        return -1;
+    }
+
+    // ---------- Maus ----------
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mx = event.x(), my = event.y();
+        boolean leftBtn = event.button() == InputConstants.MOUSE_BUTTON_LEFT;
+        boolean rightBtn = event.button() == InputConstants.MOUSE_BUTTON_RIGHT;
+
+        // Es hängt schon ein Item am Cursor ("Klick-dann-Klick"-Modus)
+        if (dragged != null) {
+            if (leftBtn) {
+                int target = paletteAt(mx, my);
+                if (target >= 0) {
+                    place(target);
+                } else if (dragSource >= 0) {
+                    removeSlot(dragSource); // Palette-Block ins Leere → entfernen
+                }
+            }
+            clearDrag();
+            return true;
+        }
+
+        if (super.mouseClicked(event, doubleClick)) return true;
+
+        int p = paletteAt(mx, my);
+
+        if (rightBtn && p >= 0) {
+            removeSlot(p);
+            return true;
+        }
+
+        if (leftBtn) {
+            if (p >= 0 && !slots[p].isEmpty()) {
+                startDrag(slots[p].copy(), p, mx, my);
+                return true;
+            }
+            int inv = inventoryAt(mx, my);
+            if (inv >= 0) {
+                ItemStack stack = minecraft.player.getInventory().getItem(inv);
+                if (!stack.isEmpty() && stack.getItem() instanceof BlockItem) {
+                    startDrag(stack.copyWithCount(1), -1, mx, my);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (dragged == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
+            return super.mouseReleased(event);
+        }
+        double mx = event.x(), my = event.y();
+        boolean moved = Math.abs(mx - pressX) > 3 || Math.abs(my - pressY) > 3;
+
+        if (!moved) {
+            return true; // nur geklickt → Item bleibt am Cursor
+        }
+
+        int target = paletteAt(mx, my);
+        if (target >= 0) {
+            place(target);
+        } else if (dragSource >= 0) {
+            removeSlot(dragSource); // ins Leere gezogen → entfernen
+        }
+        clearDrag();
+        return true;
+    }
+
+    private void startDrag(ItemStack stack, int source, double mx, double my) {
+        dragged = stack;
+        dragSource = source;
+        pressX = mx;
+        pressY = my;
+    }
+
+    private void clearDrag() {
+        dragged = null;
+        dragSource = -1;
+    }
+
+    private void removeSlot(int i) {
+        slots[i] = ItemStack.EMPTY;
+        weights[i] = 0;
+        updateField(i);
+    }
+
+    /** Legt das gezogene Item in Palette-Slot target ab. */
+    /** Legt das gezogene Item in Palette-Slot target ab. */
+    private void place(int target) {
+        if (dragSource == target) return;
+
+        if (dragSource >= 0) {
+            // Innerhalb der Palette verschieben bzw. tauschen (Prozente wandern mit)
+            ItemStack tmpStack = slots[target];
+            int tmpWeight = tmpStack.isEmpty() ? 0 : weights[target];
+            slots[target] = slots[dragSource];
+            weights[target] = weights[dragSource];
+            slots[dragSource] = tmpStack;
+            weights[dragSource] = tmpWeight;
+            updateField(dragSource);
+        } else {
+            // Neu aus dem Inventar
+            boolean wasEmpty = slots[target].isEmpty();
+            slots[target] = dragged.copyWithCount(1);
+            if (wasEmpty || weights[target] == 0) weights[target] = 10;
+        }
+        updateField(target);
+    }
+    // ---------- Speichern ----------
+
+    @Override
+    public void removed() {
+        ShuffleConfig cfg = ShuffleConfig.INSTANCE;
+        for (int i = 0; i < ShuffleConfig.SLOTS; i++) {
+            cfg.items[i] = slots[i].isEmpty() ? null
+                    : BuiltInRegistries.ITEM.getKey(slots[i].getItem()).toString();
+            cfg.weights[i] = weights[i];
+        }
+        ShuffleConfig.save();
+        super.removed();
+    }
+
+    // ---------- Zeichnen ----------
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        super.extractBackground(g, mx, my, delta);
+        g.fill(left, top, left + PANEL_W, top + PANEL_H, COL_PANEL);
+        for (int i = 0; i < ShuffleConfig.SLOTS; i++) drawSlotBg(g, paletteX(i), paletteY(), mx, my);
+        for (int i = 0; i < 36; i++) drawSlotBg(g, invX(i), invY(i), mx, my);
+    }
+
+    private void drawSlotBg(GuiGraphicsExtractor g, int x, int y, int mx, int my) {
+        g.fill(x, y, x + SLOT, y + SLOT, COL_SLOT_BORDER);
+        g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, COL_SLOT_INNER);
+        if (isOver(x, y, mx, my)) g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, COL_HOVER);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        super.extractRenderState(g, mx, my, delta);
+
+        g.text(font, title, left + 7, top + 6, COL_TEXT, false);
+        g.text(font, Component.translatable("screen.build-helper.inventory"),
+                left + 7, top + 68, COL_TEXT, false);
+
+        int sum = 0;
+        for (int i = 0; i < ShuffleConfig.SLOTS; i++) if (!slots[i].isEmpty()) sum += weights[i];
+        g.text(font, Component.translatable("screen.build-helper.total", sum),
+                left + 7, top + 56, sum == 100 ? COL_GREEN : COL_TEXT, false);
+        Component hint = Component.translatable("screen.build-helper.hint");
+        g.text(font, hint, left + PANEL_W - 7 - font.width(hint), top + 56, COL_TEXT, false);
+
+
+        ItemStack hovered = ItemStack.EMPTY;
+        for (int i = 0; i < ShuffleConfig.SLOTS; i++) {
+            g.item(slots[i], paletteX(i) + 1, paletteY() + 1);
+            if (isOver(paletteX(i), paletteY(), mx, my)) hovered = slots[i];
+        }
+
+        Inventory inv = minecraft.player.getInventory();
+        for (int i = 0; i < 36; i++) {
+            ItemStack stack = inv.getItem(i);
+            g.item(stack, invX(i) + 1, invY(i) + 1);
+            g.itemDecorations(font, stack, invX(i) + 1, invY(i) + 1);
+            if (isOver(invX(i), invY(i), mx, my)) hovered = stack;
+        }
+
+        if (dragged != null) {
+            // Gezogenes Item zuletzt und über allem zeichnen
+            g.nextStratum();
+            g.item(dragged, mx - 8, my - 8);
+        } else if (!hovered.isEmpty()) {
+            g.setTooltipForNextFrame(font, hovered, mx, my);
+        }
+
+
+
+    }
+    private void updateField(int i) {
+        if (fields[i] == null) return;
+        fields[i].setValue(weights[i] == 0 ? "" : String.valueOf(weights[i]));
+        fields[i].visible = !slots[i].isEmpty();
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "key.category.build-helper.main": "Block Shuffle",
+  "key.build-helper.toggle-build-helper": "Block Shuffle an/aus",
+  "key.build-helper.toggle-ignore-missing-blocks": "Fehlende Stacks ignorieren an/aus",
+  "key.build-helper.show-missing": "Fehlende Blöcke anzeigen",
+  "key.build-helper.menu": "Block-Shuffle-Menü öffnen",
+  "msg.build-helper.ignore_missing_on": "Fehlende Stacks Ignorieren: AN",
+  "msg.build-helper.ignore_missing_off": "Fehlende Stacks Ignorieren: AUS",
+  "msg.build-helper.on": "Block Shuffle: AN",
+  "msg.build-helper.off": "Block Shuffle: AUS",
+  "msg.blockshuffle.empty": "%s ist leer",
+  "msg.blockshuffle.empty_multi": "%s Blöcke sind leer – %s für Liste",
+  "msg.blockshuffle.missing_list": "Leer: %s",
+  "msg.blockshuffle.none_missing": "Alle Palette-Blöcke vorhanden",
+  "screen.build-helper.title": "Block Shuffle",
+  "screen.build-helper.inventory": "Inventar",
+  "screen.build-helper.total": "Summe: %s%%",
+  "screen.build-helper.hint": "Reinziehen · Rechtsklick entfernt"
+}

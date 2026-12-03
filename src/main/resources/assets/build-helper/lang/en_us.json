@@ -1,0 +1,19 @@
+{
+  "key.category.build-helper.main": "Block Shuffle",
+  "key.build-helper.toggle-build-helper": "Toggle Block Shuffle",
+  "key.build-helper.toggle-ignore-missing-blocks": "Toggle Ignore Missing Stacks",
+  "key.build-helper.show-missing": "Show Missing Blocks",
+  "key.build-helper.menu": "Open Block Shuffle Menu",
+  "msg.build-helper.ignore_missing_on": "Ignore Missing Stacks: ON",
+  "msg.build-helper.ignore_missing_off": "Ignore Missing Stacks: OFF",
+  "msg.build-helper.on": "Block Shuffle: ON",
+  "msg.build-helper.off": "Block Shuffle: OFF",
+  "msg.blockshuffle.empty": "%s is empty",
+  "msg.blockshuffle.empty_multi": "%s stacks are empty – %s for list",
+  "msg.blockshuffle.missing_list": "Empty: %s",
+  "msg.blockshuffle.none_missing": "All palette blocks available",
+  "screen.build-helper.title": "Block Shuffle",
+  "screen.build-helper.inventory": "Inventory",
+  "screen.build-helper.total": "Total: %s%%",
+  "screen.build-helper.hint": "Drag in · Right-click removes"
+}
