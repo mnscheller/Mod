@@ -34,7 +34,7 @@ public class BuildHelperClient implements ClientModInitializer {
 		ignoreMissingKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.build-helper.toggle-ignore-missing-blocks", InputConstants.Type.KEYBOARD, InputConstants.KEY_M, category));
 		showMissingKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-				"key.build-helper.show-missing", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
+				"key.build-helper.show-missing", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			while (toggleKey.consumeClick()) {
