@@ -1,0 +1,8 @@
+# Schlägt einmal pro Woche per Pull Request neue Versionen der GitHub Actions vor
+# (actions/checkout, setup-java, setup-gradle, ...).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
