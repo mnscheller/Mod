@@ -134,7 +134,7 @@ jobs:
         with:
           tag_name: ${{ steps.versions.outputs.name }}
           target_commitish: ${{ steps.commit.outputs.sha }}
-          name: Build Helper ${{ steps.versions.outputs.mod }} für Minecraft ${{ steps.versions.outputs.mc }}
+          name: Minecraft Utils ${{ steps.versions.outputs.mod }} für Minecraft ${{ steps.versions.outputs.mc }}
           generate_release_notes: true
           files: ${{ steps.versions.outputs.name }}.jar
           fail_on_unmatched_files: true
@@ -147,7 +147,7 @@ jobs:
           curseforge-id: 1859357
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           files: ${{ steps.versions.outputs.name }}.jar
-          name: Build Helper ${{ steps.versions.outputs.mod }} für Minecraft ${{ steps.versions.outputs.mc }}
+          name: Minecraft Utils ${{ steps.versions.outputs.mod }} für Minecraft ${{ steps.versions.outputs.mc }}
           version: ${{ steps.versions.outputs.mod }}
           version-type: release
           loaders: fabric
