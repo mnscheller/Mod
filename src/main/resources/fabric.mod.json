@@ -1,11 +1,11 @@
 {
 	"schemaVersion": 1,
-	"id": "build-helper",
+	"id": "minecraft-utils",
 	"version": "${version}",
-	"name": "Build helper",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"name": "Minecraft Utils",
+	"description": "A simple Mod adding a few Minecraft utilities!",
 	"authors": [
-		"Me!"
+		"Maximilian Scheller"
 	],
 	"contact": {
 		"homepage": "https://fabricmc.net/",

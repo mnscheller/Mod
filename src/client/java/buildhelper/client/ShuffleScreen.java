@@ -6,7 +6,9 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -20,11 +22,14 @@ public class ShuffleScreen extends Screen {
     private static final int CELL_W = 28;
     private static final int SLOT = 18;
 
-    // Farben (immer mit Alpha FF!)
-    private static final int COL_PANEL = 0xFFC6C6C6;
-    private static final int COL_SLOT_BORDER = 0xFF373737;
-    private static final int COL_SLOT_INNER = 0xFF8B8B8B;
-    private static final int COL_HOVER = 0x80FFFFFF;
+    // GUI-Sprites (liegen im GUI-Atlas, Panel per Nine-Slice skaliert)
+    private static final Identifier PANEL = Identifier.fromNamespaceAndPath(BuildHelperClient.MOD_ID, "container/shuffle_panel");
+    private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot");
+    private static final Identifier HIGHLIGHT_BACK = Identifier.withDefaultNamespace("container/slot_highlight_back");
+    private static final Identifier HIGHLIGHT_FRONT = Identifier.withDefaultNamespace("container/slot_highlight_front");
+    private static final int HIGHLIGHT_SIZE = 24; // Vanilla: 24 x 24, bei Item-Position - 4
+
+    // Textfarben (immer mit Alpha FF!)
     private static final int COL_TEXT = 0xFF404040;
     private static final int COL_GREEN = 0xFF2E8B2E;
 
@@ -59,19 +64,15 @@ public class ShuffleScreen extends Screen {
             int index = i; // Kopie für die Lambdas
 
             // Feld 24 x 14 px, mittig in der 28 px breiten Zelle, direkt unter dem Slot
-            EditBox field = new EditBox(font,
+            EditBox field = new DigitBox(font,
                     paletteX(i) - 3, paletteY() + 20,
                     24, 14,
-                    Component.empty()); // PRÜFEN: Konstruktor-Parameter mit Strg+P
+                    Component.empty());
 
-            field.setMaxLength(3);
-            field.setResponder(s -> {
-                String digits = s.replaceAll("\\D", "");
-                weights[index] = digits.isEmpty() ? 0 : Math.min(100, Integer.parseInt(digits));
-            });
-
+            field.setMaxLength(3); // 0–999, leer = 0
             field.setValue(weights[i] == 0 ? "" : String.valueOf(weights[i]));
-            field.setResponder(s -> weights[index] = s.isEmpty() ? 0 : Integer.parseInt(s));
+            // Erst nach setValue setzen, damit das Vorbelegen kein Gewicht überschreibt
+            field.setResponder(s -> weights[index] = parseWeight(s));
 
             fields[i] = field;
             addRenderableWidget(field);
@@ -240,15 +241,21 @@ public class ShuffleScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float delta) {
         super.extractBackground(g, mx, my, delta);
-        g.fill(left, top, left + PANEL_W, top + PANEL_H, COL_PANEL);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, PANEL, left, top, PANEL_W, PANEL_H);
         for (int i = 0; i < ShuffleConfig.SLOTS; i++) drawSlotBg(g, paletteX(i), paletteY(), mx, my);
         for (int i = 0; i < 36; i++) drawSlotBg(g, invX(i), invY(i), mx, my);
     }
 
+    /** x/y = linke obere Ecke des 18x18-Slots (das Item sitzt bei +1/+1). */
     private void drawSlotBg(GuiGraphicsExtractor g, int x, int y, int mx, int my) {
-        g.fill(x, y, x + SLOT, y + SLOT, COL_SLOT_BORDER);
-        g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, COL_SLOT_INNER);
-        if (isOver(x, y, mx, my)) g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, COL_HOVER);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x, y, SLOT, SLOT);
+        // Hinterer Teil des Vanilla-Highlights liegt unter dem Item
+        if (isOver(x, y, mx, my)) drawHighlight(g, HIGHLIGHT_BACK, x, y);
+    }
+
+    /** Highlight-Sprite (24x24) um den Slot bei x/y, wie Vanilla: Item-Position - 4. */
+    private static void drawHighlight(GuiGraphicsExtractor g, Identifier sprite, int x, int y) {
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x + 1 - 4, y + 1 - 4, HIGHLIGHT_SIZE, HIGHLIGHT_SIZE);
     }
 
     @Override
@@ -268,9 +275,14 @@ public class ShuffleScreen extends Screen {
 
 
         ItemStack hovered = ItemStack.EMPTY;
+        int hoverX = Integer.MIN_VALUE, hoverY = 0; // Slot unter der Maus (für das vordere Highlight)
         for (int i = 0; i < ShuffleConfig.SLOTS; i++) {
             g.item(slots[i], paletteX(i) + 1, paletteY() + 1);
-            if (isOver(paletteX(i), paletteY(), mx, my)) hovered = slots[i];
+            if (isOver(paletteX(i), paletteY(), mx, my)) {
+                hovered = slots[i];
+                hoverX = paletteX(i);
+                hoverY = paletteY();
+            }
         }
 
         Inventory inv = minecraft.player.getInventory();
@@ -278,8 +290,15 @@ public class ShuffleScreen extends Screen {
             ItemStack stack = inv.getItem(i);
             g.item(stack, invX(i) + 1, invY(i) + 1);
             g.itemDecorations(font, stack, invX(i) + 1, invY(i) + 1);
-            if (isOver(invX(i), invY(i), mx, my)) hovered = stack;
+            if (isOver(invX(i), invY(i), mx, my)) {
+                hovered = stack;
+                hoverX = invX(i);
+                hoverY = invY(i);
+            }
         }
+
+        // Vorderer Teil des Vanilla-Highlights liegt über dem Item
+        if (hoverX != Integer.MIN_VALUE) drawHighlight(g, HIGHLIGHT_FRONT, hoverX, hoverY);
 
         if (dragged != null) {
             // Gezogenes Item zuletzt und über allem zeichnen
@@ -292,6 +311,29 @@ public class ShuffleScreen extends Screen {
 
 
     }
+    /** Liest ein Prozentfeld. Stürzt nie ab: Nicht-Ziffern werden ignoriert, leer = 0. */
+    private static int parseWeight(String s) {
+        String digits = s.replaceAll("\\D", "");
+        if (digits.isEmpty()) return 0;
+        return Integer.parseInt(digits.length() > 3 ? digits.substring(0, 3) : digits);
+    }
+
+    /**
+     * Textfeld, das nur Ziffern annimmt. 26.3 hat kein EditBox.setFilter mehr;
+     * Tippen, Einfügen und IME-Eingaben laufen alle über insertText.
+     */
+    private static class DigitBox extends EditBox {
+        DigitBox(net.minecraft.client.gui.Font font, int x, int y, int w, int h, Component msg) {
+            super(font, x, y, w, h, msg);
+        }
+
+        @Override
+        public void insertText(String text) {
+            String digits = text.replaceAll("\\D", "");
+            if (!digits.isEmpty()) super.insertText(digits);
+        }
+    }
+
     private void updateField(int i) {
         if (fields[i] == null) return;
         fields[i].setValue(weights[i] == 0 ? "" : String.valueOf(weights[i]));
