@@ -14,7 +14,7 @@
 # Beispiel:  git commit -am "Fehlende Blöcke mit O anzeigen [release minor]"
 #            git push
 #
-# Ergebnis: Release mit Tag fabric-26.3v1.1.0 und Datei fabric-26.3v1.1.0.jar,
+# Ergebnis: Release mit Tag minecraft-utils-26.3-v1.1.0 und Datei minecraft-utils-26.3-v1.1.0.jar,
 # dieselbe Datei wird auch auf CurseForge (Projekt 1859357) hochgeladen.
 # Die Action committet die neue Version zurück → danach lokal einmal "git pull"!
 #
@@ -100,7 +100,7 @@ jobs:
             *)     patch=$((patch + 1)) ;;
           esac
           new="$major.$minor.$patch"
-          name="fabric-${mc_version}v${new}"
+          name="minecraft-utils-${mc_version}-v${new}"
           echo "Version: $old → $new ($BUMP)"
 
           if git ls-remote --exit-code --tags origin "refs/tags/$name" > /dev/null; then
@@ -135,7 +135,7 @@ jobs:
       # (ohne die "Version X"-Commits der Action, ohne [release]-Marker)
       - name: changelog
         run: |
-          prev=$(git tag --list 'fabric-*' --sort=-creatordate | head -n 1)
+          prev=$(git tag --list 'fabric-*' 'minecraft-utils-*' --sort=-creatordate | head -n 1)
           range="${prev:+$prev..}HEAD"
           {
             echo "## Änderungen"
