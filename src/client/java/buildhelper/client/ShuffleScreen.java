@@ -29,7 +29,6 @@ public class ShuffleScreen extends Screen {
     private static final Identifier HIGHLIGHT_FRONT = Identifier.withDefaultNamespace("container/slot_highlight_front");
     private static final int HIGHLIGHT_SIZE = 24; // Vanilla: 24 x 24, bei Item-Position - 4
 
-    // Textfarben (immer mit Alpha FF!)
     private static final int COL_TEXT = 0xFF404040;
     private static final int COL_GREEN = 0xFF2E8B2E;
 

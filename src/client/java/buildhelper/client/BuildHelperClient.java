@@ -62,6 +62,6 @@ public class BuildHelperClient implements ClientModInitializer {
 			}
 		});
 
-		LOGGER.info("Minecraft Utils geladen");
+		LOGGER.info("Build Helper geladen");
 	}
 }
