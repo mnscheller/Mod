@@ -14,7 +14,7 @@
 # Beispiel:  git commit -am "Fehlende Blöcke mit O anzeigen [release minor]"
 #            git push
 #
-# Ergebnis: Release mit Tag build-helper-26.3-v1.1.0 und Datei build-helper-26.3-v1.1.0.jar,
+# Ergebnis: Release mit Tag build-utils-26.3-v1.1.0 und Datei build-utils-26.3-v1.1.0.jar,
 # dieselbe Datei wird auch auf CurseForge (Projekt 1859357) hochgeladen.
 # Die Action committet die neue Version zurück → danach lokal einmal "git pull"!
 #
@@ -98,7 +98,7 @@ jobs:
             *)     patch=$((patch + 1)) ;;
           esac
           new="$major.$minor.$patch"
-          name="build-helper-${mc_version}-v${new}"
+          name="build-utils-${mc_version}-v${new}"
           echo "Version: $old → $new ($BUMP)"
 
           if git ls-remote --exit-code --tags origin "refs/tags/$name" > /dev/null; then
@@ -134,7 +134,7 @@ jobs:
         with:
           tag_name: ${{ steps.versions.outputs.name }}
           target_commitish: ${{ steps.commit.outputs.sha }}
-          name: Build Helper ${{ steps.versions.outputs.mod }} für Minecraft ${{ steps.versions.outputs.mc }}
+          name: Build Utils ${{ steps.versions.outputs.mod }} für Minecraft ${{ steps.versions.outputs.mc }}
           generate_release_notes: true
           files: ${{ steps.versions.outputs.name }}.jar
           fail_on_unmatched_files: true
@@ -147,7 +147,7 @@ jobs:
           curseforge-id: 1859357
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           files: ${{ steps.versions.outputs.name }}.jar
-          name: Build Helper ${{ steps.versions.outputs.mod }} für Minecraft ${{ steps.versions.outputs.mc }}
+          name: Build Utils ${{ steps.versions.outputs.mod }} für Minecraft ${{ steps.versions.outputs.mc }}
           version: ${{ steps.versions.outputs.mod }}
           version-type: release
           loaders: fabric

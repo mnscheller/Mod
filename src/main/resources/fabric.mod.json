@@ -1,8 +1,8 @@
 {
 	"schemaVersion": 1,
-	"id": "build-helper",
+	"id": "build-utils",
 	"version": "${version}",
-	"name": "Build Helper",
+	"name": "Build Utils",
 	"description": "A simple Mod adding a few Minecraft utilities!",
 	"authors": [
 		"Maximilian Scheller"
